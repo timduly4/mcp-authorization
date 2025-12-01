@@ -1,0 +1,33 @@
+###############################################################################
+# Bzlmod configuration for MCP Authorization Client
+###############################################################################
+
+module(
+    name = "mcp_authorization",
+    version = "1.0.0",
+)
+
+# Bazel dependencies
+bazel_dep(name = "rules_jvm_external", version = "6.3")
+
+# Maven dependencies
+maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
+maven.install(
+    artifacts = [
+        "com.google.code.gson:gson:2.10.1",
+        "com.squareup.okhttp3:okhttp:4.12.0",
+        "com.squareup.okhttp3:mockwebserver:4.12.0",
+        "com.squareup.okio:okio:3.6.0",
+        "com.google.code.findbugs:jsr305:3.0.2",
+        "org.slf4j:slf4j-api:2.0.9",
+        "ch.qos.logback:logback-classic:1.4.14",
+        "org.junit.jupiter:junit-jupiter-api:5.10.1",
+        "org.junit.jupiter:junit-jupiter-engine:5.10.1",
+        "org.junit.platform:junit-platform-console:1.10.1",
+        "org.junit.platform:junit-platform-launcher:1.10.1",
+    ],
+    repositories = [
+        "https://repo1.maven.org/maven2",
+    ],
+)
+use_repo(maven, "maven")

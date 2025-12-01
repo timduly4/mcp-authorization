@@ -1,0 +1,111 @@
+  ExampleClient Authorization Flow
+
+  The ExampleClient implements OAuth 2.1 authorization with PKCE (Proof Key for Code Exchange) for secure authentication. Here's the complete
+  flow with secrets highlighted:
+
+  Step 1: Dynamic Client Registration (ExampleClient.java:41-44)
+
+  The client registers itself with the authorization server:
+
+  Request to Authorization Server (DynamicClientRegistration.java:45-56):
+  - Sends: client_name, redirect_uris, grant_types, response_types
+  - No secrets yet - this is a public registration
+
+  Response from Authorization Server (DynamicClientRegistration.java:75-87):
+  - Secret #1: client_id - Unique identifier for this client
+  - Secret #2: client_secret (optional) - Shared secret for client authentication
+  - Secret #3: registration_access_token (optional) - Token to manage this registration later
+  - registration_client_uri (optional) - Endpoint to manage this client
+
+  These are stored in ClientCredentials (ClientCredentials.java:8-21).
+
+  Step 2: PKCE Generation (MCPClient.java:112)
+
+  Before authorization, the client generates PKCE parameters:
+
+  Generated locally (PKCEGenerator.java:49-53):
+  - Secret #4: code_verifier - Random 128-character string (kept secret on client)
+  - Secret #5: code_challenge - SHA-256 hash of code_verifier (sent to auth server)
+  - code_challenge_method: "S256"
+
+  The code_verifier stays with the client, while only the code_challenge is sent to the authorization server.
+
+  Step 3: Authorization URL (MCPClient.java:115-123)
+
+  The client builds the authorization URL including:
+
+  Sent to Authorization Server (AuthorizationFlow.java:47-69):
+  - client_id (Secret #1)
+  - code_challenge (derived from Secret #4)
+  - redirect_uri
+  - resource (MCP server URI)
+  - state (CSRF protection)
+
+  NOT sent: code_verifier (Secret #4) - kept secret on client
+
+  Step 4: User Authorization (ExampleClient.java:58)
+
+  User visits the authorization URL and approves access. The authorization server redirects back with:
+
+  Response from Authorization Server (ExampleClient.java:115-135):
+  - Secret #6: authorization_code - Single-use code to exchange for tokens
+
+  The client's callback server receives this code at http://localhost:8080/callback.
+
+  Step 5: Token Exchange (MCPClient.java:141-149)
+
+  The client exchanges the authorization code for access tokens:
+
+  Request to Authorization Server (AuthorizationFlow.java:86-112):
+  - authorization_code (Secret #6)
+  - client_id (Secret #1)
+  - client_secret (Secret #2) - Sent as Basic Auth header if provided
+  - code_verifier (Secret #4) - Proves the client that started the flow
+  - redirect_uri
+  - resource (MCP server URI)
+
+  The authorization server verifies:
+  1. The authorization_code is valid
+  2. The code_verifier hashes to the original code_challenge (PKCE verification)
+  3. The client_secret is correct (if applicable)
+
+  Response from Authorization Server (AuthorizationFlow.java:181-190):
+  - Secret #7: access_token - Bearer token for accessing MCP server
+  - Secret #8: refresh_token (optional) - Long-lived token to get new access tokens
+  - token_type: "Bearer"
+  - expires_in: Token lifetime in seconds
+
+  Step 6: Authenticated MCP Requests (MCPClient.java:168-202)
+
+  The client makes requests to the MCP server:
+
+  Request to MCP Server (MCPClient.java:174-179):
+  - Authorization header: Bearer <access_token> (Secret #7)
+  - JSON-RPC request body
+
+  Step 7: Token Refresh (Optional, MCPClient.java:227-240)
+
+  When the access token expires:
+
+  Request to Authorization Server (AuthorizationFlow.java:141-166):
+  - refresh_token (Secret #8)
+  - client_id (Secret #1)
+  - client_secret (Secret #2) - As Basic Auth if provided
+  - resource (MCP server URI)
+
+  Response:
+  - New access_token (Secret #7)
+  - Optionally a new refresh_token (Secret #8)
+
+  Security Properties
+
+  Key secrets that provide security:
+
+  1. PKCE (code_verifier): Prevents authorization code interception attacks - only the client that started the flow can complete it
+  2. client_secret: Authenticates the client to the authorization server (if not a public client)
+  3. authorization_code: Single-use, short-lived, binds to specific client via PKCE
+  4. access_token: Grants access to MCP server resources
+  5. refresh_token: Long-lived token for obtaining new access tokens
+
+  The flow ensures that even if the authorization code is intercepted, an attacker cannot exchange it without the code_verifier that only the
+  legitimate client possesses.

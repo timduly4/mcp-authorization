@@ -1,0 +1,44 @@
+java_library(
+    name = "mcp-authorization-client",
+    srcs = glob(["src/main/java/**/*.java"]),
+    visibility = ["//visibility:public"],
+    deps = [
+        "@maven//:com_google_code_gson_gson",
+        "@maven//:com_squareup_okhttp3_okhttp",
+        "@maven//:com_google_code_findbugs_jsr305",
+        "@maven//:org_slf4j_slf4j_api",
+        "@maven//:ch_qos_logback_logback_classic",
+    ],
+)
+
+java_binary(
+    name = "example",
+    srcs = ["src/main/java/io/mcp/example/ExampleClient.java"],
+    main_class = "io.mcp.example.ExampleClient",
+    deps = [
+        ":mcp-authorization-client",
+        "@maven//:com_google_code_gson_gson",
+    ],
+)
+
+java_test(
+    name = "tests",
+    srcs = glob(["src/test/java/**/*.java"]),
+    use_testrunner = False,
+    main_class = "org.junit.platform.console.ConsoleLauncher",
+    args = [
+        "--select-package",
+        "io.mcp.client",
+        "--fail-if-no-tests",
+    ],
+    deps = [
+        ":mcp-authorization-client",
+        "@maven//:com_squareup_okhttp3_okhttp",
+        "@maven//:com_squareup_okhttp3_mockwebserver",
+        "@maven//:com_squareup_okio_okio",
+        "@maven//:org_junit_jupiter_junit_jupiter_api",
+        "@maven//:org_junit_jupiter_junit_jupiter_engine",
+        "@maven//:org_junit_platform_junit_platform_console",
+        "@maven//:org_junit_platform_junit_platform_launcher",
+    ],
+)
